@@ -28,6 +28,12 @@ Dictionary<string,string> knownBp = new Dictionary<string,string>
     { "FlareClip", "Position0000_FlareGunMagazine" },
     { "FlareGunItem", "Position0000_FlareGun" },
     { "ElitePistolItem", "Position0030_EliteAutoPistol" },
+    // a pistol and its magazine share a name once Item/Magazine is stripped (thanks Marcus Tral)
+    { "SemiAutoPistolItem", "Position0010_SemiAutoPistol" },
+    { "SemiAutoPistolMagazine", "Position0010_SemiAutoPistolMagazine" },
+    { "FullAutoPistolItem", "Position0020_FullAutoPistol" },
+    { "FullAutoPistolMagazine", "Position0020_FullAutoPistolMagazine" },
+    { "ElitePistolMagazine", "Position0030_ElitePistolMagazine" },
     { "FireworksBoxGreen", "Position0061_FireworksBoxGreen" },
     { "FireworksBoxRed", "Position0062_FireworksBoxRed" },
     { "FireworksBoxYellow", "Position0063_FireworksBoxYellow" },
@@ -649,6 +655,10 @@ int BpState(string name, out MyDefinitionId bp, bool deep)
     string baseN = core.Replace("Item", "");
     int lastUnder = baseN.LastIndexOf('_');
     string trimmed = lastUnder > 0 ? baseN.Substring(0, lastUnder) : baseN;
+    // guns and tools must never end up on their ammo's blueprint
+    MyItemType gt;
+    bool gun = core.EndsWith("Item") || typePrefix == "PhysicalGunObject" || (byName.TryGetValue(name, out gt) && gt.TypeId.EndsWith("_PhysicalGunObject"));
+    MyDefinitionId loose = new MyDefinitionId(); bool hasLoose = false;
     var candidates = new HashSet<string>();
     if (isSeed)
     {
@@ -659,7 +669,7 @@ int BpState(string name, out MyDefinitionId bp, bool deep)
     if (typePrefix != "") candidates.Add(typePrefix + "_" + core);
     candidates.Add(core); candidates.Add(baseN); candidates.Add(trimmed);
     candidates.Add(core + "Component"); candidates.Add(baseN + "Component");
-    candidates.Add(core + "Magazine"); candidates.Add(baseN + "Magazine");
+    if (!gun) { candidates.Add(core + "Magazine"); candidates.Add(baseN + "Magazine"); }
     candidates.Add(core + "Item"); candidates.Add(baseN + "Item");
     candidates.Add(core + "_ApexSurvivalAdditions"); candidates.Add(baseN + "_ApexSurvivalAdditions");
     foreach (var s in candidates)
@@ -686,18 +696,23 @@ int BpState(string name, out MyDefinitionId bp, bool deep)
             // other - excess ammo then dismantled rifles (thanks Marcus Tral, again).
             // The confirmed modded cases (ATLAS) match by equality after core-stripping anyway.
             if (lcBase != cnBase) continue;
+            bool ammoBp = AmmoName(lb.SubtypeName);
+            if (gun && ammoBp) continue;
             MyDefinitionId t2;
             if (!TestBp(lb.SubtypeName, out t2)) continue;
             // gun + its ammo can strip to the same core (Blueprint_PaintGun vs
             // Blueprint_PaintGunAmmo): prefer the candidate whose ammo-ness matches
             // the row, refuse if several match and none fits
-            bool fit = AmmoName(lb.SubtypeName) == AmmoName(core);
+            bool fit = gun || ammoBp == AmmoName(core);
             if (picks == 0 || (fit && !pickFit)) { pick = t2; pickFit = fit; }
             picks++;
         }
-        if (picks == 1 || (picks > 1 && pickFit)) { bpCache[name] = pick; return 1; }
+        if (pickFit) { bp = pick; bpCache[name] = pick; return 1; }
+        // the only match is the wrong kind (a magazine row, a blueprint not named like ammo): some
+        // mods really name them so, but it is often the gun. Remembered only if the sweep finds nothing
+        if (picks == 1) { loose = pick; hasLoose = true; }
     }
-    if (!deep) return 0;
+    if (!deep) { bp = loose; return hasLoose ? 1 : 0; }
     if (probeBudget <= 0 || Runtime.CurrentInstructionCount > 28000) return 0;
     probeBudget--;
     // deep sweep, RESUMABLE: pos remembers how far we got last cycle
@@ -731,6 +746,7 @@ int BpState(string name, out MyDefinitionId bp, bool deep)
         }
     }
     probePos.Remove(name);
+    if (hasLoose) { bp = loose; bpCache[name] = loose; return 1; }
     noBp.Add(name);
     return -1;
 }

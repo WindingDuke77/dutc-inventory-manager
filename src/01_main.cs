@@ -93,7 +93,8 @@ public Program()
             }
             foreach (var nm in parts[1].Split(';')) if (nm.Length > 0) noBp.Add(nm);
             // knownBp beats anything guessed by an older version
-            foreach (var k in knownBp.Keys) { bpCache.Remove(k); noBp.Remove(k); }
+            foreach (var k in bpCache.Keys.Concat(noBp).ToList())
+                if (knownBp.ContainsKey(k.Substring(k.IndexOf('/') + 1))) { bpCache.Remove(k); noBp.Remove(k); }
         }
     }
     Runtime.UpdateFrequency = UpdateFrequency.Update10;
