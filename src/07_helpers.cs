@@ -296,7 +296,7 @@ bool IsBaR(IMyTerminalBlock b)
 void EnsureSpecialTemplate(IMyTerminalBlock b)
 {
     if (b.CustomData.Contains("DUTC Special") || b.CustomData.Contains("Special Container modes")) return;
-    b.CustomData = "# DUTC Special Container\n# One line per item: Name=Amount\n# Modes (IIM compatible):\n#   Name=100   keep 100, remove excess\n#   Name=100M  keep at least 100, ignore excess\n#   Name=100L  never fill, only remove above 100\n#   Name=All   store everything it can get\n# Ambiguous names: prefix the type, e.g. Ore/Stone=100\nSteelPlate=0\n" + b.CustomData;
+    b.CustomData = "# DUTC Special Container\n# One line per item: Name=Amount\n# Modes (IIM compatible):\n#   Name=100   keep 100, remove excess\n#   Name=100M  keep at least 100, ignore excess\n#   Name=100L  never fill, only remove above 100\n#   Name=All   store everything it can get\n#   Others=0   send everything not listed here to storage\n# Ambiguous names: prefix the type, e.g. Ore/Stone=100\nSteelPlate=0\n" + b.CustomData;
 }
 
 void Warn(string m) { if (warnSet.Add(m)) warnings.Add(m); }

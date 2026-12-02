@@ -163,6 +163,8 @@ bool SpecialFill()
         var b = specials[specialIdx];
         if (!Island(b) || (shipMode == 2 && !b.IsSameConstructAs(Me))) continue;
         var inv = b.GetInventory(0);
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        bool others = false;
         foreach (var raw in b.CustomData.Split('\n'))
         {
             var l = raw.Trim();
@@ -170,9 +172,11 @@ bool SpecialFill()
             int eq = l.IndexOf('=');
             if (eq <= 0) continue;
             string name = l.Substring(0, eq).Trim();
+            string val = l.Substring(eq + 1).Trim().ToLower();
+            if (name.Equals("Others", StringComparison.OrdinalIgnoreCase)) { others = val == "0"; continue; }
+            names.Add(name);
             MyItemType t;
             if (!byName.TryGetValue(name, out t)) continue;
-            string val = l.Substring(eq + 1).Trim().ToLower();
             double want = 0; string mode = "n";
             if (val.Contains("all")) { want = 1000000000; mode = "a"; }
             else
@@ -199,7 +203,28 @@ bool SpecialFill()
                 if (w != null) PushFrom(inv, t, cur - want, w.GetInventory(0));
             }
         }
+        // Others=0: everything without its own line goes to storage (thanks Nimizz)
+        if (!others) continue;
+        var items = new List<MyInventoryItem>();
+        inv.GetItems(items);
+        foreach (var it in items)
+        {
+            // break, not return: a retry would start this box over and could stick here
+            if (Runtime.CurrentInstructionCount > 30000 || Late()) break;
+            int c = Cat(it.Type);
+            if (c < 0 || SpecialLists(names, it.Type.TypeId.Replace("MyObjectBuilder_", ""), it.Type.SubtypeId)) continue;
+            var w = DestFor(c, b, it.Type);
+            if (w == null) { Warn("No room in '" + catKeys[c] + "' for " + it.Type.SubtypeId + " from '" + StripPct(b.CustomName) + "'"); continue; }
+            if (!CanMove(inv, b.EntityId, w.GetInventory(0), w.EntityId, it.Type)) Warn("No conveyor path: '" + b.CustomName + "' -> '" + w.CustomName + "'");
+            else if (inv.TransferItemTo(w.GetInventory(0), it)) Act(it.Type.SubtypeId + ": " + StripPct(b.CustomName) + " -> " + StripPct(w.CustomName));
+        }
     }
     specialIdx = 0;
     return true;
+}
+
+// does a Special container's list have a line for this item? A bare name covers every type that shares it
+bool SpecialLists(HashSet<string> names, string ty, string sub)
+{
+    return names.Contains(sub) || names.Contains(ty + "/" + sub) || (ty == "Ingot" && sub == "Stone" && names.Contains("Gravel"));
 }

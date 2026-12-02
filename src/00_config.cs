@@ -1,5 +1,5 @@
 // ========================================
-//         DUTC INVENTORY  v2.6.0
+//         DUTC INVENTORY  v2.7.0
 // ========================================
 // One script runs the base: sorting, autocrafting, refineries, ice, uranium,
 // turret ammo, bottles and sprite LCDs. Drop-in for Isy's IIM setups (same
@@ -123,6 +123,8 @@ double reactorIce = 0;              // 0 = keep each one full, own conveyor pull
 bool uraniumBalancing = true;       // keep a fixed uranium amount in each reactor
 double uraniumLarge = 100;          // per large-grid reactor
 double uraniumSmall = 25;           // per small-grid reactor
+bool uraniumDocked = false;         // true = also top up reactors on docked ships (never takes any back out).
+                                    // A ship running its own copy of this script needs the same amounts set
 
 bool assemblerCleanup = true;       // empty idle assemblers back into cargo
 bool feedAssemblers = true;         // pre-stock assembler inputs with the ingots their queue needs

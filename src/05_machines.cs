@@ -214,7 +214,7 @@ double TopUp(IMyTerminalBlock b, MyItemType ice, double cap)
 
 bool Uranium()
 {
-    if (!uraniumBalancing || reactors.Count == 0) return true;
+    if (!uraniumBalancing || reactors.Count + dockReac.Count == 0) return true;
     var ur = MyItemType.MakeIngot("Uranium");
     foreach (var r in reactors)
     {
@@ -231,6 +231,13 @@ bool Uranium()
         {
             PullTo(inv, ur, target - cur, r);
         }
+    }
+    // docked ships only get topped up, their switches and spare uranium are theirs (thanks Nimizz)
+    if (!standby) foreach (var r in dockReac)
+    {
+        var inv = r.GetInventory(0);
+        double miss = (r.CubeGrid.GridSize > 0.6f ? uraniumLarge : uraniumSmall) - (double)inv.GetItemAmount(ur);
+        if (miss > 1) PullTo(inv, ur, miss, r);
     }
     return true;
 }
@@ -340,6 +347,22 @@ bool Cleanup()
             inv.GetItems(items);
             for (int i = items.Count - 1; i >= 0; i--) inv.TransferItemTo(w.GetInventory(0), i, null, true);
             Act("Cleaned up " + StripPct(a.CustomName));
+        }
+        // drills push stone into any survival kit in reach, whatever its Push/Pull switch says,
+        // and nothing takes it out again. !manual ones only lose ore, hand-loaded ingots stay (thanks Ygolnac)
+        foreach (var a in manualAsm)
+        {
+            if (Runtime.CurrentInstructionCount > 30000 || Late()) break;
+            if (!a.IsQueueEmpty || a.CustomName.Contains(HIDDEN_KEY)) continue;
+            var inv = a.GetInventory(0);
+            if (inv.ItemCount == 0) continue;
+            var items = new List<MyInventoryItem>();
+            inv.GetItems(items, i => i.Type.TypeId.EndsWith("_Ore"));
+            foreach (var it in items)
+            {
+                var w = DestFor(Cat(it.Type), a, it.Type);
+                if (w != null && inv.TransferItemTo(w.GetInventory(0), it)) Act(it.Type.SubtypeId + ": " + StripPct(a.CustomName) + " -> " + StripPct(w.CustomName));
+            }
         }
     }
     if (fillBottles && refillStoredBottles && cycles % bottleRefillEvery == 0) BottleTopUp();
