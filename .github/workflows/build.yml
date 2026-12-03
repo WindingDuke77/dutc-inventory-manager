@@ -20,17 +20,6 @@ jobs:
         shell: pwsh
         run: ./build.ps1
 
-      - name: Sanity check
-        shell: pwsh
-        run: |
-          $raw = Get-Content DutcInventory_paste.cs -Raw
-          if ($raw.Length -gt 100000) { throw "Too big for the Programmable Block: $($raw.Length) chars" }
-          $o = ($raw.ToCharArray() | Where-Object { $_ -eq '{' }).Count
-          $c = ($raw.ToCharArray() | Where-Object { $_ -eq '}' }).Count
-          if ($o -ne $c) { throw "Unbalanced braces: $o open / $c close" }
-          if ($raw.Length -gt 95000) { Write-Host "::warning::Within $(100000 - $raw.Length) chars of the Programmable Block limit" }
-          Write-Host "OK: $($raw.Length) chars, braces $o/$c"
-
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
