@@ -96,6 +96,8 @@ public Program()
             foreach (var k in bpCache.Keys.Concat(noBp).ToList())
                 if (knownBp.ContainsKey(k.Substring(k.IndexOf('/') + 1))) { bpCache.Remove(k); noBp.Remove(k); }
         }
+        // assemblers borrowed for disassembly still go back to assembly after a reload
+        if (parts.Length >= 3) foreach (var s in parts[2].Split(';')) { long id; if (long.TryParse(s, out id)) ourDisAsm.Add(id); }
     }
     Runtime.UpdateFrequency = UpdateFrequency.Update10;
     // keep last - see catProbe in 07_helpers
@@ -108,6 +110,8 @@ public void Save()
     foreach (var kv in bpCache) sb.Append(kv.Key).Append('>').Append(kv.Value.ToString()).Append(';');
     sb.Append('|');
     foreach (var nm in noBp) sb.Append(nm).Append(';');
+    sb.Append('|');
+    foreach (var id in ourDisAsm) sb.Append(id).Append(';');
     Storage = sb.ToString();
 }
 

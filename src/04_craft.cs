@@ -580,12 +580,10 @@ void QueueBp(MyDefinitionId bp, double need, bool prio)
     {
         try
         {
-            if (ourDisAsm.Contains(a.EntityId)) continue;
+            // a disassembler stays one even with an empty queue - only the ones this
+            // script borrowed get switched back, at the top of Craft (thanks NotResponding)
+            if (ourDisAsm.Contains(a.EntityId) || a.Mode == MyAssemblerMode.Disassembly) continue;
             if (!a.CanUseBlueprint(bp)) continue;
-            if (a.Mode == MyAssemblerMode.Disassembly)
-            {
-                if (a.IsQueueEmpty) a.Mode = MyAssemblerMode.Assembly; else continue;
-            }
             usable.Add(a);
         }
         catch { }
