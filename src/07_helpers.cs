@@ -215,13 +215,13 @@ bool Tankable(MyItemType t)
 
 IMyGasTank FindTank(MyItemType t)
 {
-    bool hyd = t.TypeId.Contains("GasContainerObject");
     foreach (var tk in tanks)
     {
-        if (tk.BlockDefinition.SubtypeId.Contains("Hydrogen") != hyd) continue;
         if (tk.FilledRatio < 0.01) continue;
+        // only a tank that takes the bottle can fill it: the old name check sent oxygen
+        // bottles to Life'Tech deuterium tanks, which take none (thanks Commander Wolf)
         var inv = tk.GetInventory(0);
-        if ((double)inv.MaxVolume - (double)inv.CurrentVolume < 0.13) continue;
+        if ((double)inv.MaxVolume - (double)inv.CurrentVolume < 0.13 || !Fits(inv, t)) continue;
         tk.AutoRefillBottles = true;
         return tk;
     }
