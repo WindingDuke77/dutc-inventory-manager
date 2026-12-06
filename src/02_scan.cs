@@ -121,7 +121,15 @@ bool Scan()
                 if (n.Contains(catKeys[c])) { cats[c].Add(b); tagged = true; }
         if (b is IMyRefinery) { if (!manual && same && b.IsWorking && OreRefinery(b)) refineries.Add((IMyRefinery)b); }
         else if (b is IMyAssembler) { if (same && b.IsWorking) (manual ? manualAsm : assemblers).Add((IMyAssembler)b); }
-        else if (b is IMyGasGenerator) { if (!manual && same && b.IsFunctional && ((IMyFunctionalBlock)b).Enabled) (MatchList(b, irrigationBlocks) ? irrig : gens).Add((IMyGasGenerator)b); }
+        else if (b is IMyGasGenerator)
+        {
+            var g = (IMyGasGenerator)b;
+            if (!manual && same && b.IsFunctional && g.Enabled)
+            {
+                if (!IceGen(b)) g.UseConveyorSystem = true;
+                else (MatchList(b, irrigationBlocks) ? irrig : gens).Add(g);
+            }
+        }
         else if (b is IMyReactor)
         {
             if (!manual && same && b.IsFunctional && ((IMyFunctionalBlock)b).Enabled)

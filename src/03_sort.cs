@@ -28,7 +28,7 @@ bool Sort()
             var it = items[i];
             int c = Cat(it.Type);
             if (c < 0) continue;
-            if (b is IMyGasGenerator && IsIce(it.Type)) continue;
+            if (b is IMyGasGenerator && (IsIce(it.Type) || !IceGen(b))) continue;
             if (IsCat(b, c)) continue;
             if (foreignGrid && b.CustomName.Contains(catKeys[c])) continue; // respect docked ships' own type containers
             IMyInventory dst = null; string dstName = ""; long dstId = 0;

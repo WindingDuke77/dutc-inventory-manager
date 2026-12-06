@@ -167,6 +167,18 @@ int ReactorFuel(IMyReactor r)
     return f;
 }
 
+// a gas generator taking more than ice and bottles (Life'Tech deuterium processors
+// burn stone, gravel and deuterium ore) feeds itself: ice balancing switched its pull
+// off and sorting took its stone back out (thanks Commander Wolf)
+bool IceGen(IMyTerminalBlock g)
+{
+    string k = g.BlockDefinition.ToString();
+    int f;
+    if (!fuelKind.TryGetValue(k, out f))
+        fuelKind[k] = f = Accepts(g.GetInventory(0), t => !IsIce(t) && !t.TypeId.EndsWith("ContainerObject")) > 0 ? 2 : 1;
+    return f == 1;
+}
+
 // refineries that can't take iron ore (Deuterium Processor and other special mods) run on
 // their own conveyor pull: feeding them by ore priority stuffed them with Stone (thanks EBALL360)
 Dictionary<string,bool> oreRef = new Dictionary<string,bool>();
@@ -232,7 +244,7 @@ double PullTo(IMyInventory dst, MyItemType t, double amount, IMyTerminalBlock ex
             if (b == exclude || !Island(b)) continue;
             if (pass == 1 && c >= 0 && IsCat(b, c)) continue;
             if (b is IMyReactor) continue;
-            if (b is IMyGasGenerator && IsIce(t)) continue;
+            if (b is IMyGasGenerator && (IsIce(t) || !IceGen(b))) continue;
             if (b is IMyUserControllableGun) continue;
             if (b is IMyShipWelder && (excludeWelders || IsBaR(b))) continue;
             if (excludeGrinders && b is IMyShipGrinder) continue;
