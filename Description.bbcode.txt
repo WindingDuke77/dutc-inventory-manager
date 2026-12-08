@@ -56,7 +56,7 @@ Construction=5000
 Motor=1500[/code]
 Modifiers: [b]P[/b] = craft first, [b]I[/b] = ignore, [b]D[/b] = disassemble the excess, [b]H[/b] = hide from the screen.
 Stubborn modded item? Force its blueprint (BP: last on the line, spaces allowed): [code]SomeModItem=100 BP:BlueprintSubtype[/code]
-Better: the script [b]learns from your assemblers[/b] - queue a stubborn modded item once by hand and its blueprint gets picked up automatically (argument [b]bps[/b] lists every learned name).
+Better: queue it once by hand and the script [b]learns its blueprint[/b] (argument [b]bps[/b] lists every learned name).
 A wrong BP: name shows [b]BP?[/b] on the screen.
 [b][NoBP][/b] on screen = no assembler can craft that item (modded or not craftable).
 Quotas count the BASE stock, connector-joined stations included. Docked ships don't count (they leave). Turrets and Specials count by default (switches: craftCountDocked / craftCountGuns / craftCountSpecials).
@@ -77,7 +77,7 @@ More screens: [b]Autocrafting 1[/b], [b]Autocrafting 2[/b]... [b]Order=List[/b] 
 [list]
 [*][b]Build Planner works remotely[/b] - the script never cancels queue entries it didn't create, so planner orders survive and get their ingots fed
 [*][b]Nanobot Build & Repair[/b] - BaR blocks are auto-detected and fully hands-off: their inventories and assembler queues are never touched
-[*][b]Multiple instances[/b] - a base and a docked ship can both run it: one active manager (station beats ship), the other keeps screens and refills. To choose it yourself, put [b]priority=10[/b] in a PB's Custom Data: highest number wins, no line counts as 0. Grids without a conveyor link (tethers) each stay active
+[*][b]Multiple instances[/b] - a base and a docked ship can both run it: one active manager (station beats ship, or set [b]priority=10[/b] in a PB's Custom Data, highest wins), the other keeps screens and refills. Grids without a conveyor link (tethers) each stay active
 [/list]
 
 [h1]Isy's IIM Compatible[/h1]
