@@ -648,7 +648,9 @@ int BpState(string name, out MyDefinitionId bp, bool deep)
     int slash = name.IndexOf('/');
     if (slash > 0) { typePrefix = name.Substring(0, slash); core = name.Substring(slash + 1); }
     string mapped;
-    if (knownBp.TryGetValue(core, out mapped) && TestBp(mapped, out bp)) { bpCache[name] = bp; return 1; }
+    // Industrial Overhaul hides the vanilla blueprints and adds PO + the name without its
+    // Position prefix: POSteelPlate, POMissile200mmHoming, POEliteAutoPistol (thanks BanzaiBlitz)
+    if (knownBp.TryGetValue(core, out mapped) && (TestBp(mapped, out bp) || TestBp("PO" + System.Text.RegularExpressions.Regex.Replace(mapped, @"^Position\d+_", ""), out bp))) { bpCache[name] = bp; return 1; }
     bool isSeed = typePrefix == "SeedItem" || typePrefix == "Seed" || typePrefix == "Seeds";
     string baseN = core.Replace("Item", "");
     int lastUnder = baseN.LastIndexOf('_');
@@ -671,7 +673,7 @@ int BpState(string name, out MyDefinitionId bp, bool deep)
     candidates.Add(core + "Item"); candidates.Add(baseN + "Item");
     candidates.Add(core + "_ApexSurvivalAdditions"); candidates.Add(baseN + "_ApexSurvivalAdditions");
     foreach (var s in candidates)
-        if (TestBp(s, out bp)) { bpCache[name] = bp; return 1; }
+        if (TestBp(s, out bp) || TestBp("PO" + s, out bp)) { bpCache[name] = bp; return 1; }
     // blueprints LEARNED from hand-queued crafts: adopt one whose core name matches
     // this item's - queue a stubborn modded item once and the script picks its
     // blueprint up by itself, Isy style (thanks The Burger Buster)
