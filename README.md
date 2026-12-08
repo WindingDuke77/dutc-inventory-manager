@@ -18,7 +18,7 @@ Inventory Manager setups and safe alongside Nanobot Build & Repair.
 - Disassembling: `SteelPlate=1000D` melts the excess above the wanted amount back down
 - Assembler feeding (ingots pre-stocked for the queue), refinery feeding + ore balancing, ice + uranium balancing (ice-burning reactors like Helios and farm Irrigation Systems get ice first and are never drained)
 - Bottle refilling through tanks — including bottles already in storage
-- Multi-instance election (base + docked ship each running the script pick one active manager)
+- Multi-instance election (base + docked ship each running the script pick one active manager; `priority=10` in a PB's Custom Data picks it yourself, highest wins)
 - Build Planner safe: the script only ever cancels queue entries it created itself
 - Sprite LCD UI with auto-scroll, pixel-based layout (vertical screens supported), UI_SCALE option, item lists that continue across several screens (DUTC-inv, DUTC-inv 2...)
 - Big-base safe: chunked scanning + counting, cached conveyor path checks, budgeted + resumable blueprint sweeps, results persisted in Storage

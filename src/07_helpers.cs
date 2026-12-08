@@ -179,6 +179,24 @@ bool IceGen(IMyTerminalBlock g)
     return f == 1;
 }
 
+// does PB a beat PB b in the multi-instance election? A priority=N line in its Custom
+// Data wins first, highest number, no line counts as 0 (thanks NotResponding).
+// Then station beats ship, then lowest EntityId
+bool Wins(IMyTerminalBlock a, IMyTerminalBlock b)
+{
+    int pa = Prio(a), pb = Prio(b);
+    if (pa != pb) return pa > pb;
+    if (a.CubeGrid.IsStatic != b.CubeGrid.IsStatic) return a.CubeGrid.IsStatic;
+    return a.EntityId < b.EntityId;
+}
+
+int Prio(IMyTerminalBlock b)
+{
+    var m = System.Text.RegularExpressions.Regex.Match(b.CustomData, @"(?im)^\s*priority\s*=\s*(-?\d+)");
+    int n;
+    return m.Success && int.TryParse(m.Groups[1].Value, out n) ? n : 0;
+}
+
 // refineries that can't take iron ore (Deuterium Processor and other special mods) run on
 // their own conveyor pull: feeding them by ore priority stuffed them with Stone (thanks EBALL360)
 Dictionary<string,bool> oreRef = new Dictionary<string,bool>();

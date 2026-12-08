@@ -17,7 +17,7 @@ bool Scan()
         if (cycles % 150 == 0) { convCache.Clear(); reachCache.Clear(); }
 
         // multi-instance election: mark this PB, then check for other running instances.
-        // Station beats ship; same class -> lowest EntityId wins. Loser goes standby.
+        // Highest priority= wins, then station beats ship, then lowest EntityId (see Wins). Loser goes standby.
         // The marker carries a HEARTBEAT number that ticks while the script runs - a
         // leftover marker on a PB that is not actually running the script stops
         // ticking and gets ignored, so it can never lock a live instance into
@@ -42,12 +42,7 @@ bool Scan()
             // an instance on another conveyor network runs that network - it can't
             // take over ours, and its own grid's screens are left to it
             if (!Linked(p)) { otherGrids.Add(p.CubeGrid); continue; }
-            bool meStatic = Me.CubeGrid.IsStatic;
-            bool otherStatic = p.CubeGrid.IsStatic;
-            bool otherWins;
-            if (otherStatic != meStatic) otherWins = otherStatic;
-            else otherWins = p.EntityId < Me.EntityId;
-            if (otherWins && !standby)
+            if (Wins(p, Me) && !standby)
             {
                 standby = true;
                 masterName = p.CustomName + " on '" + p.CubeGrid.CustomName + "'";

@@ -1,5 +1,5 @@
 // ========================================
-//         DUTC INVENTORY  v2.7.4
+//         DUTC INVENTORY  v2.7.5
 // ========================================
 // One script runs the base: sorting, autocrafting, refineries, ice, uranium,
 // turret ammo, bottles and sprite LCDs. Drop-in for Isy's IIM setups (same
@@ -28,6 +28,8 @@
 // 5. Multiple grids each running this script can dock safely: they elect ONE
 //    active manager automatically (station beats ship, then lowest id wins).
 //    The other instance goes standby but keeps its screens and machine refills.
+//    To pick the manager yourself, put priority=10 in a PB's Custom Data: the
+//    highest number wins, a PB without the line counts as 0.
 //    Grids attached WITHOUT a conveyor link (space elevator tether...) each keep
 //    their own active instance that manages its own conveyor network.
 //
