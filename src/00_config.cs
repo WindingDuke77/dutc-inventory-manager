@@ -1,5 +1,5 @@
 // ========================================
-//         DUTC INVENTORY  v2.7.7
+//         DUTC INVENTORY  v2.7.8
 // ========================================
 // One script runs the base: sorting, autocrafting, refineries, ice, uranium,
 // turret ammo, bottles and sprite LCDs. Drop-in for Isy's IIM setups (same

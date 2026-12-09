@@ -407,6 +407,9 @@ void SetupCraftCD(IMyTextPanel master)
             sbcd.Append(tok[0] + "=" + Math.Round(w) + mods + "\n");
         }
     }
+    // rows already in Custom Data stay theirs: with the marker line deleted, a fresh
+    // SteelPlate=0 landed above the player's SteelPlate=5000 and won
+    foreach (var l in master.CustomData.Split('\n')) { int e = l.IndexOf('='); if (e > 0) have.Add(l.Substring(0, e).Trim().TrimStart('-').Trim()); }
     foreach (var v in vanillaCraft)
     {
         if (have.Contains(v)) continue;

@@ -39,6 +39,7 @@ Inventory Manager setups and safe alongside Nanobot Build & Repair.
 | `build.ps1` | Merges the modules into `DutcInventory_paste.cs` (minified, local variables get short names, config kept readable) |
 | `build.bat` | Double-click wrapper for `build.ps1` |
 | `Description.bbcode.txt` | Master copy of the Steam Workshop description |
+| `tests/inv.cs` | Self-checks (blueprint names, refineries, election, Special/autocrafting setup...). They run inside the LCD preview tool of [dutc-ui-kit](https://github.com/WindingDuke77/dutc-ui-kit), which needs the game's DLLs, so they run locally before a release, not in CI |
 
 ## Getting the script
 

@@ -34,11 +34,7 @@ bool Scan()
         {
             var om = System.Text.RegularExpressions.Regex.Match(p.CustomData, @"\[DUTC-INV-ACTIVE:?(\d*)\]");
             string beat = om.Success ? om.Groups[1].Value : "?";
-            string lastB; beatSeen.TryGetValue(p.EntityId, out lastB);
-            int age; beatAge.TryGetValue(p.EntityId, out age);
-            if (beat == lastB) age++; else age = 0;
-            beatSeen[p.EntityId] = beat; beatAge[p.EntityId] = age;
-            if (age >= 5) continue;
+            if (!Alive(p.EntityId, beat)) continue;
             // an instance on another conveyor network runs that network - it can't
             // take over ours, and its own grid's screens are left to it
             if (!Linked(p)) { otherGrids.Add(p.CubeGrid); continue; }

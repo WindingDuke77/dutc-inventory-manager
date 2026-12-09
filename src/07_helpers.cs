@@ -190,6 +190,17 @@ bool Wins(IMyTerminalBlock a, IMyTerminalBlock b)
     return a.EntityId < b.EntityId;
 }
 
+// is the PB behind this heartbeat still running the script? Measured in time, not in our
+// own passes: a ship finishes five passes before a big base finishes one, took the base
+// for dead and ran as a second manager next to it.
+// shortcut: a base whose one pass takes over a minute still looks dead, raise the 60 then
+bool Alive(long id, string beat)
+{
+    string last;
+    if (!beatSeen.TryGetValue(id, out last) || last != beat) { beatSeen[id] = beat; beatTime[id] = DateTime.UtcNow; return true; }
+    return (DateTime.UtcNow - beatTime[id]).TotalSeconds < 60;
+}
+
 int Prio(IMyTerminalBlock b)
 {
     var m = System.Text.RegularExpressions.Regex.Match(b.CustomData, @"(?im)^\s*priority\s*=\s*(-?\d+)");
@@ -205,7 +216,10 @@ bool OreRefinery(IMyTerminalBlock b)
     string k = b.BlockDefinition.ToString();
     bool v;
     if (oreRef.TryGetValue(k, out v)) return v;
-    v = Accepts(b.GetInventory(0), t => t.SubtypeId == "Iron" && t.TypeId.EndsWith("_Ore")) != 0;
+    // a block that also takes components is a disposal, not a refinery: Industrial
+    // Overhaul's Incinerator takes iron ore too and was fed ore to destroy (thanks BanzaiBlitz)
+    var inv = b.GetInventory(0);
+    v = Accepts(inv, t => t.SubtypeId == "Iron" && t.TypeId.EndsWith("_Ore")) != 0 && Accepts(inv, t => t.TypeId.EndsWith("_Component")) <= 0;
     oreRef[k] = v;
     return v;
 }
@@ -325,7 +339,9 @@ bool IsBaR(IMyTerminalBlock b)
 
 void EnsureSpecialTemplate(IMyTerminalBlock b)
 {
-    if (b.CustomData.Contains("DUTC Special") || b.CustomData.Contains("Special Container modes")) return;
+    // empty Custom Data only: on top of the player's own lines its SteelPlate=0 pushed their
+    // plates out and their SteelPlate=500 pulled them back, every pass
+    if (b.CustomData.Trim().Length > 0) return;
     b.CustomData = "# DUTC Special Container\n# One line per item: Name=Amount\n# Modes (IIM compatible):\n#   Name=100   keep 100, remove excess\n#   Name=100M  keep at least 100, ignore excess\n#   Name=100L  never fill, only remove above 100\n#   Name=All   store everything it can get\n#   Others=0   send everything not listed here to storage\n# Ambiguous names: prefix the type, e.g. Ore/Stone=100\nSteelPlate=0\n" + b.CustomData;
 }
 
@@ -340,12 +356,6 @@ void Act(string m)
 string StripPct(string n)
 {
     return System.Text.RegularExpressions.Regex.Replace(n, @"\s*\(\d+\.?\d*%\)", "");
-}
-
-string Bar(int w, double f)
-{
-    int fi = (int)Math.Round(Math.Max(0, Math.Min(1, f)) * w);
-    return "[" + new string('I', fi) + new string('.', w - fi) + "]";
 }
 
 string Pct(double cur, double max)

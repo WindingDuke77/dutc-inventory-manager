@@ -69,7 +69,9 @@ bool Refine()
                 {
                     for (int i = items.Count - 1; i >= 1; i--)
                     {
-                        if (OreRank(items[i].Type.SubtypeId) <= bestAvail) continue;
+                        // ore the script never feeds stays: Industrial Overhaul's crushed iron was thrown
+                        // out of the Blast Furnace whenever stone waited in cargo (thanks BanzaiBlitz)
+                        if (!orePriority.Contains(items[i].Type.SubtypeId) || OreRank(items[i].Type.SubtypeId) <= bestAvail) continue;
                         var w = DestFor(ORE, r, items[i].Type);
                         if (w == null) break;
                         PushFrom(inv, items[i].Type, (double)items[i].Amount, w.GetInventory(0));

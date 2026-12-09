@@ -68,7 +68,7 @@ bool standby = false;
 string masterName = "";
 string report = "";
 Dictionary<long,string> beatSeen = new Dictionary<long,string>();
-Dictionary<long,int> beatAge = new Dictionary<long,int>();
+Dictionary<long,DateTime> beatTime = new Dictionary<long,DateTime>();
 string lastError = "";
 string[] stepNames = { "Scan","Count","Assign","Sort","Balance","Special","Craft","Refineries","Ice","Uranium","Turrets","Cleanup","Screens" };
 
