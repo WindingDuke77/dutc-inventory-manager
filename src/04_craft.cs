@@ -23,7 +23,9 @@ Dictionary<string,string> knownBp = new Dictionary<string,string>
     { "Torpedo_Heavy", "Position0220_Torpedo_Heavy" },
     { "Torpedo_Piercing", "Position0230_Torpedo_Piercing" },
     { "Missile200mmHoming", "Position0101_Missile200mmHoming" },
-    { "AntiPersonnelTurret_Mag", "Position0075_AntiPersonnelTurretMagazine" },
+    // | separates alternatives: Industrial Overhaul keeps the old interior turret name (thanks BanzaiBlitz)
+    { "AntiPersonnelTurret_Mag", "Position0075_AntiPersonnelTurretMagazine|POInteriorTurret_Mag_50rd" },
+    { "Plastic", "PolymerToPlastic" },                             // Industrial Overhaul
     { "FlareBox", "Position0071_FlareBox" },
     { "FlareClip", "Position0000_FlareGunMagazine" },
     { "FlareGunItem", "Position0000_FlareGun" },
@@ -650,7 +652,9 @@ int BpState(string name, out MyDefinitionId bp, bool deep)
     string mapped;
     // Industrial Overhaul hides the vanilla blueprints and adds PO + the name without its
     // Position prefix: POSteelPlate, POMissile200mmHoming, POEliteAutoPistol (thanks BanzaiBlitz)
-    if (knownBp.TryGetValue(core, out mapped) && (TestBp(mapped, out bp) || TestBp("PO" + System.Text.RegularExpressions.Regex.Replace(mapped, @"^Position\d+_", ""), out bp))) { bpCache[name] = bp; return 1; }
+    if (knownBp.TryGetValue(core, out mapped))
+        foreach (var m in mapped.Split('|'))
+            if (TestBp(m, out bp) || TestBp("PO" + System.Text.RegularExpressions.Regex.Replace(m, @"^Position\d+_", ""), out bp)) { bpCache[name] = bp; return 1; }
     bool isSeed = typePrefix == "SeedItem" || typePrefix == "Seed" || typePrefix == "Seeds";
     string baseN = core.Replace("Item", "");
     int lastUnder = baseN.LastIndexOf('_');
