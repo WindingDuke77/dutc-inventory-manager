@@ -20,6 +20,40 @@ namespace PB_inv
         static List<T> N<T>(int n) { var l = new List<T>(); for (int i = 0; i < n; i++) l.Add(Fake.Make<T>()); return l; }
         static MyDefinitionId Id(string s) { return new MyDefinitionId(default(VRage.ObjectBuilders.MyObjectBuilderType), VRage.Utils.MyStringHash.GetOrCompute(s)); }
 
+        // two pods docked at one base, this PB on pod A: "unload" fills the base, never pod B (EBALL360)
+        static IMyCubeGrid Grid(string name, bool station)
+        {
+            return Fake.MakeWith<IMyCubeGrid>((n, a) => n == "IsSameConstructAs" ? (object)(((IMyCubeGrid)a[0]).CustomName == name) : null, "CustomName", name, "IsStatic", station);
+        }
+        void PodCheck()
+        {
+            var ore = MyItemType.MakeOre("Iron");
+            var log = new List<string>();
+            System.Func<string, IMyCubeGrid, bool, long, IMyTerminalBlock> box = (name, grid, holdsOre, id) =>
+            {
+                var inv = Fake.MakeWith<IMyInventory>((n, a) =>
+                {
+                    if (n == "GetItems" && holdsOre) { ((List<MyInventoryItem>)a[0]).Add(new MyInventoryItem(ore, 1, (MyFixedPoint)100)); return true; }
+                    if (n == "TransferItemTo") { log.Add(((IMyInventory)a[0]).Owner.EntityId.ToString()); return true; }
+                    return n == "CanItemsBeAdded" || n == "CanTransferItemTo" ? (object)true : null;
+                }, "MaxVolume", (MyFixedPoint)10f, "CurrentVolume", (MyFixedPoint)1f, "Owner", Fake.Make<VRage.Game.ModAPI.Ingame.IMyEntity>("EntityId", id));
+                return Fake.MakeWith<IMyCargoContainer>((n, a) => n == "GetInventory" ? inv : n == "IsSameConstructAs" ? (object)(grid.CustomName == "Pod A") : null,
+                    "CustomName", name, "CubeGrid", grid, "EntityId", id);
+            };
+            var podA = Grid("Pod A", false); var podB = Grid("Pod B", false); var station = Grid("Base", true); var carrier = Grid("Carrier", false);
+            var keep = allInv;
+            foreach (var host in new[] { station, carrier })
+            {
+                // pod B is last in the list and named for the item: the old code picked it
+                allInv = new List<IMyTerminalBlock> { box("Pod A Cargo", podA, true, 1), box("Host Cargo", host, false, 2), box("Pod B Ores", podB, false, 3) };
+                mates.Clear(); mates.Add(host); convCache.Clear(); reachCache.Clear(); log.Clear();
+                shipMode = 1; unIdx = 0; runStart = System.DateTime.UtcNow;
+                if (!Unload() || log.Count != 1 || log[0] != "2") throw new System.Exception("pod unload self-check failed: went to " + string.Join(",", log));
+                if (Mate(allInv[2])) throw new System.Exception("pod self-check failed: pod B counts as docked to pod A");
+            }
+            allInv = keep; mates.Clear(); convCache.Clear(); shipMode = 0; unIdx = 0; actions.Clear();
+        }
+
         public void Preview(string screen, IMyTextSurface s)
         {
             tick = 0; standby = false;
@@ -116,6 +150,7 @@ namespace PB_inv
             }
             tanks = tankList;
             if (FindTank(o2b) != tankList[2] || FindTank(h2b) != tankList[1]) throw new System.Exception("bottle tank self-check failed");
+            PodCheck();
             // election self-check: priority= in a PB's Custom Data beats station-over-ship and the id order (NotResponding)
             var gStation = Fake.Make<IMyCubeGrid>("IsStatic", true); var gShip = Fake.Make<IMyCubeGrid>("IsStatic", false);
             System.Func<string, IMyCubeGrid, long, IMyTerminalBlock> pbOf = (cd, g, id) => Fake.Make<IMyProgrammableBlock>("CustomData", cd, "CubeGrid", g, "EntityId", id);

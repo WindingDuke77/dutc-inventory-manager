@@ -40,6 +40,7 @@ Dictionary<int,int> scroll = new Dictionary<int,int>();
 Dictionary<long,double> bottleMem = new Dictionary<long,double>();
 List<IMyTerminalBlock> scanBlocks = new List<IMyTerminalBlock>();
 List<IMyCubeGrid> noSortGrids = new List<IMyCubeGrid>();
+List<IMyCubeGrid> mates = new List<IMyCubeGrid>();   // grids docked straight to this one
 int scanPos = 0;
 int scanPhase = 0;
 int countPos = 0;

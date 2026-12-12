@@ -47,17 +47,18 @@ bool Scan()
         for (int i = 0; i < NCAT; i++) cats[i].Clear();
         allInv.Clear(); specials.Clear(); untagged.Clear();
         refineries.Clear(); assemblers.Clear(); manualAsm.Clear(); gens.Clear(); irrig.Clear(); reactors.Clear(); dockReac.Clear(); iceReac.Clear(); tanks.Clear(); guns.Clear();
-        noSortGrids.Clear();
+        noSortGrids.Clear(); mates.Clear();
         mainHolders.Clear(); invHolders.Clear(); warnHolders.Clear(); actHolders.Clear();
         var conns = new List<IMyShipConnector>();
         GridTerminalSystem.GetBlocksOfType(conns);
         foreach (var c in conns)
         {
             if (c.Status != MyShipConnectorStatus.Connected) continue;
-            if (!c.CustomName.Contains(NO_SORT_CONNECTOR) && !c.CustomName.Contains(NO_IIM_CONNECTOR)) continue;
             var o = c.OtherConnector; if (o == null) continue;
-            if (c.CubeGrid.IsSameConstructAs(Me.CubeGrid)) noSortGrids.Add(o.CubeGrid);
-            else noSortGrids.Add(c.CubeGrid);
+            bool ours = c.CubeGrid.IsSameConstructAs(Me.CubeGrid);
+            if (ours) mates.Add(o.CubeGrid);
+            if (!c.CustomName.Contains(NO_SORT_CONNECTOR) && !c.CustomName.Contains(NO_IIM_CONNECTOR)) continue;
+            noSortGrids.Add(ours ? o.CubeGrid : c.CubeGrid);
         }
         // no predicate lambda: on a 10k+ block grid a per-block lambda alone can
         // blow the 50k limit in this single tick - filtering happens chunked below

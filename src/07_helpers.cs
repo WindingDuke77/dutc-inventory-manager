@@ -100,6 +100,15 @@ bool Reachable(IMyTerminalBlock b)
 // false only for blocks KNOWN to sit on another conveyor network
 bool Island(IMyTerminalBlock b) { bool v; return !reachCache.TryGetValue(b.EntityId, out v) || v; }
 
+// who "unload" / "load" trade with: a station, or the grid docked straight to this one. Another
+// ship on the same base is neither - pod A's cargo used to end up in pod B (thanks EBALL360)
+bool Mate(IMyTerminalBlock b)
+{
+    if (b.CubeGrid.IsStatic) return true;
+    foreach (var g in mates) if (b.CubeGrid.IsSameConstructAs(g)) return true;
+    return false;
+}
+
 // does another running instance share our conveyor network? Grids attached
 // without one (space elevator tether...) each keep their own active manager
 // instead of one standing by for a manager that can't reach it (thanks EBALL360)
@@ -283,6 +292,7 @@ double PullTo(IMyInventory dst, MyItemType t, double amount, IMyTerminalBlock ex
             if (excludeDrills && b is IMyShipDrill) continue;
             if (b.CustomName.Contains(HIDDEN_KEY)) continue;
             if (c >= 0 && shipMode != 2 && !b.IsSameConstructAs(Me) && b.CustomName.Contains(catKeys[c])) continue;
+            if (shipMode == 2 && !b.IsSameConstructAs(Me) && !Mate(b)) continue;
             var inv = b.GetInventory(SrcInvIndex(b));
             if ((double)inv.GetItemAmount(t) <= 0) continue;
             if (!CanMove(inv, b.EntityId, dst, dstId, t)) continue;
