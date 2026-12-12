@@ -50,6 +50,7 @@ HashSet<string> quickMiss = new HashSet<string>();
 HashSet<long> ourDisAsm = new HashSet<long>();
 int specialIdx = 0;
 int shipMode = 0, unIdx = 0;   // 1 = "unload" running, 2 = "load" running
+bool fresh = false;            // a scan has started since that command
 int scrPos = 0;
 Dictionary<long,bool> convCache = new Dictionary<long,bool>();
 Dictionary<long,bool> reachCache = new Dictionary<long,bool>();
@@ -127,8 +128,8 @@ public void Main(string arg)
     if (arg.StartsWith("items ")) ItemsCmd(raw.Substring(6).Trim());
     if (arg.StartsWith("bp ")) BpProbeCmd(raw.Substring(3).Trim());
     if (arg == "bps") BpsCmd();
-    if (arg == "unload") { shipMode = 1; unIdx = 0; }
-    if (arg == "load") { shipMode = 2; specialIdx = 0; }
+    if (arg == "unload") { shipMode = 1; unIdx = 0; fresh = false; }
+    if (arg == "load") { shipMode = 2; specialIdx = 0; fresh = false; }
     if (arg == "reset") { bpCache.Clear(); noBp.Clear(); probePos.Clear(); convCache.Clear(); reachCache.Clear(); barCache.Clear(); quickMiss.Clear(); catCache.Clear(); learnedBps.Clear(); learnedSet.Clear(); blindMade.Clear(); Storage = ""; lastError = ""; report = ""; }
     tick++;
     Echo("DUTC INVENTORY " + "|/-\\"[tick % 4]);
@@ -166,9 +167,11 @@ bool DoStep(int s)
     // but no sorting/assigning/crafting/specials, and no turrets: the active
     // instance loads every gun already (thanks EBALL360)
     // "unload" / "load" on a ship's PB run even in standby: unload replaces this
-    // pass's sorting, load is one Special fill of the ship's own containers
-    if (shipMode == 1 && s == 3) return Unload();
-    if (shipMode == 2 && s == 5) { if (!SpecialFill()) return false; shipMode = 0; Act("Load done"); return true; }
+    // pass's sorting, load is one Special fill of the ship's own containers.
+    // Both wait for a scan that started after the command: a timer sends it the moment
+    // the ship docks, and the scan from before that knows no docked grid yet
+    if (shipMode == 1 && s == 3 && fresh) return Unload();
+    if (shipMode == 2 && s == 5 && fresh) { if (!SpecialFill()) return false; shipMode = 0; Act("Load done"); return true; }
     if (standby && (s == 2 || s == 3 || s == 5 || s == 6 || s == 10)) return true;
     switch (s)
     {

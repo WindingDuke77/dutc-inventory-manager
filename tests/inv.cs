@@ -51,6 +51,15 @@ namespace PB_inv
                 if (!Unload() || log.Count != 1 || log[0] != "2") throw new System.Exception("pod unload self-check failed: went to " + string.Join(",", log));
                 if (Mate(allInv[2])) throw new System.Exception("pod self-check failed: pod B counts as docked to pod A");
             }
+            // "unload" sent while docking: the list is still from before the dock, so it waits for the next scan
+            standby = true; allInv.RemoveRange(1, 2); convCache.Clear(); reachCache.Clear(); log.Clear();
+            step = 3; Main("unload");
+            if (shipMode != 1) throw new System.Exception("early unload self-check failed: gave up on a scan from before docking");
+            scanPhase = 0; step = 0; DoStep(0);
+            allInv = new List<IMyTerminalBlock> { box("Pod A Cargo", podA, true, 1), box("Host Cargo", station, false, 2) }; mates.Add(station);
+            DoStep(3);
+            if (shipMode != 0 || log.Count != 1 || log[0] != "2") throw new System.Exception("early unload self-check failed: did not unload after the scan");
+            standby = false; step = scanPhase = scanPos = cycles = tick = 0; Me.CustomData = ""; warnings.Clear(); warnSet.Clear(); reachCache.Clear();
             allInv = keep; mates.Clear(); convCache.Clear(); shipMode = 0; unIdx = 0; actions.Clear();
         }
 

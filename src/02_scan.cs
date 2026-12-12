@@ -12,6 +12,7 @@ bool Scan()
     if (scanPhase == 0)
     {
         cycles++;
+        fresh = true;
         warnings.Clear(); warnSet.Clear();
         // conveyor path results are cached; refresh them every ~5 minutes
         if (cycles % 150 == 0) { convCache.Clear(); reachCache.Clear(); }
