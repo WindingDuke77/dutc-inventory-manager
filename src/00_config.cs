@@ -1,5 +1,5 @@
 // ========================================
-//         DUTC INVENTORY  v2.7.10
+//         DUTC INVENTORY  v2.7.11
 // ========================================
 // One script runs the base: sorting, autocrafting, refineries, ice, uranium,
 // turret ammo, bottles and sprite LCDs. Drop-in for Isy's IIM setups (same
@@ -58,6 +58,9 @@ string SPECIAL_KEY = "Special";
 string HIDDEN_KEY = "Hidden";
 string MANUAL_KEY = "!manual";
 string[] lockedKeywords = { "Locked", "Control Station", "Control Seat", "Safe Zone" };
+// same as Locked, but by block type: modded machines that stock their own input and got it
+// sorted back out (Terraforming Mod, thanks Align). Matches block name or subtype
+string[] lockedBlocks = { "ElectrolysisPlant", "IceFurnace", "SeedBank" };
 string NO_SORT_CONNECTOR = "[No Sorting]";
 string NO_IIM_CONNECTOR = "[No IIM]";
 

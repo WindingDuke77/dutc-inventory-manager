@@ -160,6 +160,16 @@ namespace PB_inv
             tanks = tankList;
             if (FindTank(o2b) != tankList[2] || FindTank(h2b) != tankList[1]) throw new System.Exception("bottle tank self-check failed");
             PodCheck();
+            // locked blocks self-check: the Terraforming Mod's ice and seed machines keep what they hold,
+            // its Sequester Plant makes stone and still gets emptied (Align)
+            scanBlocks = new List<IMyTerminalBlock>();
+            foreach (var sn in new[] { "ElectrolysisPlant", "IceFurnace", "SeedBank", "SequesterPlant" })
+                scanBlocks.Add(Fake.Make<IMyFunctionalBlock>("HasInventory", true, "CustomName", sn == "SeedBank" ? "Seeds 1" : "Machine", "CustomData", "",
+                    "BlockDefinition", new VRage.ObjectBuilders.SerializableDefinitionId(default(VRage.ObjectBuilders.MyObjectBuilderType), sn)));
+            allInv.Clear(); scanPos = 0; scanPhase = 1;
+            Scan();
+            if (allInv.Count != 1 || allInv[0].BlockDefinition.SubtypeId != "SequesterPlant") throw new System.Exception("locked blocks self-check failed: " + allInv.Count + " of 4 blocks are sorted, expected only the Sequester Plant");
+            allInv.Clear(); scanBlocks.Clear(); scanPos = scanPhase = 0;
             // election self-check: priority= in a PB's Custom Data beats station-over-ship and the id order (NotResponding)
             var gStation = Fake.Make<IMyCubeGrid>("IsStatic", true); var gShip = Fake.Make<IMyCubeGrid>("IsStatic", false);
             System.Func<string, IMyCubeGrid, long, IMyTerminalBlock> pbOf = (cd, g, id) => Fake.Make<IMyProgrammableBlock>("CustomData", cd, "CubeGrid", g, "EntityId", id);

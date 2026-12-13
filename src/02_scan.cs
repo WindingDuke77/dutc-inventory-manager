@@ -93,7 +93,7 @@ bool Scan()
             foreach (var g in noSortGrids) if (b.CubeGrid.IsSameConstructAs(g)) { skip = true; break; }
             if (skip) continue;
         }
-        bool locked = false;
+        bool locked = MatchList(b, lockedBlocks);
         foreach (var k in lockedKeywords) if (n.Contains(k)) { locked = true; break; }
         if (locked) continue;
         string def = b.BlockDefinition.TypeIdString;
