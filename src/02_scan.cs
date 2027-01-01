@@ -185,7 +185,9 @@ bool Scan()
     long hid = h == null ? 0 : h.EntityId;
     if (hid != homeId) { homeId = hid; reachCache.Clear(); }
     home = h;
-    for (int c = 0; c < NCAT; c++) cats[c].Sort((a, z) => a.CustomName.CompareTo(z.CustomName));
+    fillOrder.Clear();
+    foreach (var w in box) fillOrder[w.EntityId] = OrderTag(w.CustomName);
+    for (int c = 0; c < NCAT; c++) cats[c].Sort((a, z) => { int oa = Order(a), oz = Order(z); return oa != oz ? oa.CompareTo(oz) : a.CustomName.CompareTo(z.CustomName); });
     // precomputed sort keys - the old comparator called GetInventory on every
     // compare, which alone could overrun on hundreds of untagged containers
     var vol = new Dictionary<long,double>();
@@ -270,6 +272,13 @@ bool Count()
     // "Gravel=All" on a Special container - the item is really Ingot/Stone
     var gravel = MyItemType.MakeIngot("Stone");
     if (stock.ContainsKey(gravel)) byName["Gravel"] = gravel;
+    // ore and ingot share a name too: a bare metal is the ingot, even while none is in stock
+    // (Iron=All filled up with ore then), and bare Stone is the ore
+    MyItemType was;
+    foreach (var t in stock.Keys) if (t.TypeId.EndsWith("_Ingot") && byName[t.SubtypeId].TypeId.EndsWith("_Ore")) byName[t.SubtypeId] = t;
+    foreach (var m in new[] { "Iron","Nickel","Cobalt","Silicon","Uranium","Silver","Gold","Platinum","Magnesium" })
+        if (!byName.TryGetValue(m, out was) || was.TypeId.EndsWith("_Ore")) byName[m] = MyItemType.MakeIngot(m);
+    if (!byName.TryGetValue("Stone", out was) || was.TypeId.EndsWith("_Ingot")) byName["Stone"] = MyItemType.MakeOre("Stone");
     return true;
 }
 

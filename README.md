@@ -12,7 +12,7 @@ Inventory Manager setups and safe alongside Nanobot Build & Repair.
 ## Features
 
 - Item sorting into type containers: Ores / Ingots / Components / Tools / Ammo / Bottles / Food, plus optional Ice / Gravel (single-item modded boxes are respected)
-- Even balancing of every item across same-type containers
+- Even balancing of every item across same-type containers, or a fill order with Isy's tags: `Ores [P1]` fills first, the overflow goes to `Ores [P2]` and moves back up when there is room (`[PMax]` = first, `[PMin]` = last)
 - Turret + fixed gun ammo loading (subgrids and docked ships included)
 - Autocrafting driven by the Autocrafting LCD's Custom Data, with deep modded-blueprint discovery
 - Disassembling: `SteelPlate=1000D` melts the excess above the wanted amount back down

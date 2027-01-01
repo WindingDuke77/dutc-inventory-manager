@@ -36,6 +36,9 @@ Dictionary<string,string> knownBp = new Dictionary<string,string>
     { "FullAutoPistolItem", "Position0020_FullAutoPistol" },
     { "FullAutoPistolMagazine", "Position0020_FullAutoPistolMagazine" },
     { "ElitePistolMagazine", "Position0030_ElitePistolMagazine" },
+    // cooked meat swaps the words around (MealPacks and seeds are found by name)
+    { "MammalMeatCooked", "Position0010_CookMammalMeat" },
+    { "InsectMeatCooked", "Position0020_CookSpiderMeat" },
     { "FireworksBoxGreen", "Position0061_FireworksBoxGreen" },
     { "FireworksBoxRed", "Position0062_FireworksBoxRed" },
     { "FireworksBoxYellow", "Position0063_FireworksBoxYellow" },

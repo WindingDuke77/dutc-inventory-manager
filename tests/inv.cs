@@ -47,7 +47,7 @@ namespace PB_inv
                 // pod B is last in the list and named for the item: the old code picked it
                 allInv = new List<IMyTerminalBlock> { box("Pod A Cargo", podA, true, 1), box("Host Cargo", host, false, 2), box("Pod B Ores", podB, false, 3) };
                 mates.Clear(); mates.Add(host); convCache.Clear(); reachCache.Clear(); log.Clear();
-                shipMode = 1; unIdx = 0; runStart = System.DateTime.UtcNow;
+                shipMode = 1; unIdx = 0; runStart = System.DateTime.UtcNow.AddMinutes(1);   // never Late() on a cold start
                 if (!Unload() || log.Count != 1 || log[0] != "2") throw new System.Exception("pod unload self-check failed: went to " + string.Join(",", log));
                 if (Mate(allInv[2])) throw new System.Exception("pod self-check failed: pod B counts as docked to pod A");
             }
@@ -55,12 +55,79 @@ namespace PB_inv
             standby = true; allInv.RemoveRange(1, 2); convCache.Clear(); reachCache.Clear(); log.Clear();
             step = 3; Main("unload");
             if (shipMode != 1) throw new System.Exception("early unload self-check failed: gave up on a scan from before docking");
+            runStart = System.DateTime.UtcNow.AddMinutes(1);
             scanPhase = 0; step = 0; DoStep(0);
             allInv = new List<IMyTerminalBlock> { box("Pod A Cargo", podA, true, 1), box("Host Cargo", station, false, 2) }; mates.Add(station);
             DoStep(3);
             if (shipMode != 0 || log.Count != 1 || log[0] != "2") throw new System.Exception("early unload self-check failed: did not unload after the scan");
             standby = false; step = scanPhase = scanPos = cycles = tick = 0; Me.CustomData = ""; warnings.Clear(); warnSet.Clear(); reachCache.Clear();
             allInv = keep; mates.Clear(); convCache.Clear(); shipMode = 0; unIdx = 0; actions.Clear();
+        }
+
+        // fill order: [P1] fills before [P2], untagged and [PMin] hand their ore up, and boxes without tags still split evenly (Lanski)
+        static double[] held;
+        static IMyTerminalBlock OreBox(string name, int i)
+        {
+            var ore = MyItemType.MakeOre("Iron");
+            var inv = Fake.MakeWith<IMyInventory>((n, a) =>
+            {
+                if (n == "get_CurrentVolume") return (MyFixedPoint)held[i];
+                if (n == "get_ItemCount") return held[i] > 0 ? 1 : 0;
+                if (n == "GetItemAmount") return (MyFixedPoint)held[i];
+                if (n == "GetItems") { if (held[i] > 0) ((List<MyInventoryItem>)a[0]).Add(new MyInventoryItem(ore, 1, (MyFixedPoint)held[i])); return Fake.Handled; }
+                if (n == "TransferItemTo")
+                {
+                    int d = (int)((IMyInventory)a[0]).Owner.EntityId;
+                    double m = System.Math.Min(held[i], 100 - held[d]);
+                    if (a.Length > 4 && a[4] != null) m = System.Math.Min(m, (double)(MyFixedPoint)a[4]);
+                    held[i] -= m; held[d] += m; return true;
+                }
+                return n == "CanItemsBeAdded" ? (object)(held[i] < 100) : n == "CanTransferItemTo" || n == "IsConnectedTo" ? (object)true : null;
+            }, "MaxVolume", (MyFixedPoint)100f, "Owner", Fake.Make<VRage.Game.ModAPI.Ingame.IMyEntity>("EntityId", (long)i));
+            return Fake.MakeWith<IMyCargoContainer>((n, a) => n == "GetInventory" ? inv : n == "IsSameConstructAs" ? (object)true : null,
+                "CustomName", name, "CustomData", "", "EntityId", (long)i, "HasInventory", true, "InventoryCount", 1, "CubeGrid", Grid("Base", true),
+                "BlockDefinition", new VRage.ObjectBuilders.SerializableDefinitionId(default(VRage.ObjectBuilders.MyObjectBuilderType), "LargeBlockLargeContainer"));
+        }
+        string FillCheck(string names, params double[] start)
+        {
+            held = start;
+            scanBlocks = new List<IMyTerminalBlock>();
+            foreach (var n in names.Split(',')) scanBlocks.Add(OreBox(n, scanBlocks.Count));
+            allInv.Clear(); untagged.Clear(); convCache.Clear(); reachCache.Clear(); catCache.Clear();
+            for (int c = 0; c < NCAT; c++) cats[c].Clear();
+            scanPos = 0; scanPhase = 1; hadIce = hadGravel = false;
+            for (int k = 0; k < 10; k++)
+            {
+                runStart = System.DateTime.UtcNow.AddMinutes(1); reachBudget = 99;
+                if (k < 2) Scan(); else { sortIdx = 0; Sort(); Balance(); }
+            }
+            return string.Join(" ", System.Linq.Enumerable.Select(held, x => x.ToString("0")));
+        }
+        void FillOrderCheck()
+        {
+            foreach (var w in new[] { "Ores [P1]=1", "Ores P:2 (40%)=2", "Ores [p:3]=3", "Ores [PMax]=-1", "Ores [PMin]=2147483647", "Ores=2147483646", "Ores P1=2147483646", "MAP:4 Ores=2147483646" })
+                if (OrderTag(w.Split('=')[0]) != int.Parse(w.Split('=')[1])) throw new System.Exception("fill order self-check failed: " + w + " read as " + OrderTag(w.Split('=')[0]));
+            foreach (var w in new[] {
+                FillCheck("Ores [PMin],Ores A,Ores P:2,Ores [P1]", 50, 70, 60, 20) + "|0 0 100 100",   // best first
+                FillCheck("Ores 1,Ores 2,Ores 3", 90, 0, 0) + "|30 30 30",                             // no tags: even split as before
+                FillCheck("Ores [P1] b,Ores,Ores [P1] a", 60, 20, 0) + "|40 0 40",                     // same tag: even split between the two
+                FillCheck("Cargo Ores [P2],Ores [P1]", 30, 100) + "|30 100" })                         // full: the rest stays put
+                if (w.Split('|')[0] != w.Split('|')[1]) throw new System.Exception("fill order self-check failed: got " + w.Replace("|", ", expected "));
+            // bare metal names in a Special mean the ingot whatever was counted first, also with none in stock; Stone is the ore
+            foreach (var w in new[] { "OI", "IO", "O" })
+            {
+                var seen = new List<MyInventoryItem>();
+                foreach (var ch in w) foreach (var sub in new[] { "Iron", "Stone", "Tin" }) seen.Add(new MyInventoryItem(ch == 'O' ? MyItemType.MakeOre(sub) : MyItemType.MakeIngot(sub), 1, (MyFixedPoint)5));
+                var inv = Fake.MakeWith<IMyInventory>((n, a) => { if (n == "GetItems") { ((List<MyInventoryItem>)a[0]).AddRange(seen); return Fake.Handled; } return null; });
+                allInv = new List<IMyTerminalBlock> { Fake.MakeWith<IMyTerminalBlock>((n, a) => n == "GetInventory" ? inv : n == "IsSameConstructAs" ? (object)true : null, "CustomName", "Cargo", "InventoryCount", 1, "CubeGrid", Grid("Base", true)) };
+                specials.Clear(); countPass = countPos = 0; runStart = System.DateTime.UtcNow.AddMinutes(1);
+                if (!Count() || !byName["Iron"].Equals(MyItemType.MakeIngot("Iron")) || !byName["Stone"].Equals(MyItemType.MakeOre("Stone"))
+                    || byName["Tin"].TypeId.EndsWith("_Ingot") != w.Contains("I"))
+                    throw new System.Exception("metal name self-check failed on " + w + ": Iron is " + byName["Iron"] + ", Stone is " + byName["Stone"] + ", Tin is " + byName["Tin"]);
+            }
+            allInv.Clear(); scanBlocks.Clear(); untagged.Clear(); convCache.Clear(); reachCache.Clear(); catCache.Clear(); fillOrder.Clear(); warnings.Clear(); warnSet.Clear(); actions.Clear();
+            stock.Clear(); craftStock.Clear(); byName.Clear(); scanPos = scanPhase = sortIdx = moved = 0; home = null; homeId = 0;
+            for (int c = 0; c < NCAT; c++) cats[c].Clear();
         }
 
         public void Preview(string screen, IMyTextSurface s)
@@ -117,6 +184,14 @@ namespace PB_inv
                 bpCache.Clear(); noBp.Clear();
                 if (BpState(p[0], out got, false) != 1 || got.SubtypeName != p[1]) throw new System.Exception("PO blueprint self-check failed on " + p[0] + ": got " + got.SubtypeName);
             }
+            // vanilla Food Processor: cooked meat has the words the other way round
+            can = new HashSet<string> { "Position0010_CookMammalMeat", "Position0020_CookSpiderMeat" };
+            foreach (var w in new[] { "MammalMeatCooked=Position0010_CookMammalMeat", "InsectMeatCooked=Position0020_CookSpiderMeat" })
+            {
+                var p = w.Split('=');
+                bpCache.Clear(); noBp.Clear();
+                if (BpState(p[0], out got, false) != 1 || got.SubtypeName != p[1]) throw new System.Exception("cooked meat self-check failed on " + p[0]);
+            }
             bpCache.Clear();
             // disassembler self-check: an idle disassembler never gets crafting jobs or a mode switch (NotResponding)
             var calls = new List<string>();
@@ -160,6 +235,7 @@ namespace PB_inv
             tanks = tankList;
             if (FindTank(o2b) != tankList[2] || FindTank(h2b) != tankList[1]) throw new System.Exception("bottle tank self-check failed");
             PodCheck();
+            FillOrderCheck();
             // locked blocks self-check: the Terraforming Mod's ice and seed machines keep what they hold,
             // its Sequester Plant makes stone and still gets emptied (Align)
             scanBlocks = new List<IMyTerminalBlock>();

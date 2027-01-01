@@ -4,6 +4,7 @@ const int ORE=0, INGOT=1, COMP=2, TOOL=3, AMMO=4, BOTTLE=5, FOOD=6, ICE=7, GRAVE
 bool hadIce = false, hadGravel = false;
 string[] catKeys;
 List<IMyTerminalBlock>[] cats = new List<IMyTerminalBlock>[NCAT];
+Dictionary<long,int> fillOrder = new Dictionary<long,int>();   // type container -> its [P#] tag, lowest fills first
 List<IMyTerminalBlock> allInv = new List<IMyTerminalBlock>();
 List<IMyTerminalBlock> specials = new List<IMyTerminalBlock>();
 List<IMyCargoContainer> untagged = new List<IMyCargoContainer>();

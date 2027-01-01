@@ -37,6 +37,17 @@ int CatCalc(MyItemType t)
 
 bool IsCat(IMyTerminalBlock b, int c) { return cats[c].Contains(b); }
 
+// fill order from a container name, Isy's tags: [P1] before [P2], [PMax] first, [PMin] last,
+// no tag after the numbered ones. P:1 works too (thanks Lanski)
+int OrderTag(string n)
+{
+    var m = System.Text.RegularExpressions.Regex.Match(n, @"(?i)(?:\[P:?|\bP:)(\d{1,6}|max|min)\b");
+    if (!m.Success) return int.MaxValue - 1;
+    string v = m.Groups[1].Value.ToLower();
+    return v == "max" ? -1 : v == "min" ? int.MaxValue : int.Parse(v);
+}
+int Order(IMyTerminalBlock b) { int o; return fillOrder.TryGetValue(b.EntityId, out o) ? o : int.MaxValue - 1; }
+
 // panel order for multi-screen autocrafting: the number after the keyword,
 // 0 when unnumbered, so "Autocrafting" leads and "Autocrafting 2" follows
 int CraftOrd(string n)

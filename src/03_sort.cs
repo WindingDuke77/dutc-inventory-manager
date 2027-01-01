@@ -29,17 +29,24 @@ bool Sort()
             int c = Cat(it.Type);
             if (c < 0) continue;
             if (b is IMyGasGenerator && (IsIce(it.Type) || !IceGen(b))) continue;
-            if (IsCat(b, c)) continue;
+            // already in a box of its type: only moves up into one with a better [P#] tag (thanks Lanski)
+            IMyTerminalBlock up = null;
+            if (IsCat(b, c))
+            {
+                if (Order(b) <= Order(cats[c][0])) continue;
+                up = DestFor(c, b, it.Type);
+                if (up == null || Order(up) >= Order(b)) continue;
+            }
             if (foreignGrid && b.CustomName.Contains(catKeys[c])) continue; // respect docked ships' own type containers
             IMyInventory dst = null; string dstName = ""; long dstId = 0;
-            if (c == BOTTLE && fillBottles && !(b is IMyGasTank) && Tankable(it.Type))
+            if (up == null && c == BOTTLE && fillBottles && !(b is IMyGasTank) && Tankable(it.Type))
             {
                 var tk = FindTank(it.Type);
                 if (tk != null) { dst = tk.GetInventory(0); dstName = tk.CustomName; dstId = tk.EntityId; }
             }
             if (dst == null)
             {
-                var w = DestFor(c, b, it.Type);
+                var w = up ?? DestFor(c, b, it.Type);
                 if (w == null)
                 {
                     Warn(DestFor(c, b) == null ? "All '" + catKeys[c] + "' containers are full!" : "No '" + catKeys[c] + "' container accepts " + it.Type.SubtypeId);
@@ -103,17 +110,22 @@ bool Unload()
 }
 
 // Even split: every item spread equally across all containers of its type.
-// 9 tools in 3 Tools containers -> 3 each.
+// 9 tools in 3 Tools containers -> 3 each. Only among boxes with the same [P#] tag.
 bool Balance()
 {
     if (!balanceTypeContainers) return true;
     var items = new List<MyInventoryItem>();
     for (int c = 0; c < NCAT; c++)
+    for (int g = 0; g < cats[c].Count; g++)
     {
-        if (cats[c].Count < 2) continue;
-        int n = cats[c].Count;
+        int order = Order(cats[c][g]);
+        // cats is sorted by order, so the group's first box handles all of it
+        if (g > 0 && Order(cats[c][g - 1]) == order) continue;
+        var group = cats[c].FindAll(w => Order(w) == order);
+        int n = group.Count;
+        if (n < 2) continue;
         var totals = new Dictionary<MyItemType, double>();
-        foreach (var w in cats[c])
+        foreach (var w in group)
         {
             if (Runtime.CurrentInstructionCount > 30000 || Late()) return true;
             items.Clear(); w.GetInventory(0).GetItems(items);
@@ -129,12 +141,12 @@ bool Balance()
             var t = kv.Key;
             double avg = kv.Value / n;
             double tol = Math.Max(1, avg * 0.05);
-            foreach (var rich in cats[c])
+            foreach (var rich in group)
             {
                 var rInv = rich.GetInventory(0);
                 double cur = (double)rInv.GetItemAmount(t);
                 if (cur <= avg + tol) continue;
-                foreach (var poor in cats[c])
+                foreach (var poor in group)
                 {
                     if (poor == rich) continue;
                     var pInv = poor.GetInventory(0);

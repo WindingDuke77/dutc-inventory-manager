@@ -1,5 +1,5 @@
 // ========================================
-//         DUTC INVENTORY  v2.7.11
+//         DUTC INVENTORY  v2.8.0
 // ========================================
 // One script runs the base: sorting, autocrafting, refineries, ice, uranium,
 // turret ammo, bottles and sprite LCDs. Drop-in for Isy's IIM setups (same
@@ -11,6 +11,8 @@
 // 1. Paste into a Programmable Block. Runs by itself, no argument needed.
 // 2. Name cargo containers: Ores / Ingots / Components / Tools / Ammo / Bottles
 //    (or let the script auto-assign them)
+//    Fill order: add [P1], [P2]... to the names, like in Isy's. Ores [P1] fills first and the rest
+//    goes to Ores [P2]. [PMax] = before all others, [PMin] = last, no tag = after the numbered ones
 // 3. LCD tags (add to any LCD or cockpit name):
 //      DUTC-main  (or IIM-main)       = status overview
 //      DUTC-inv   (or IIM-inventory)  = item lists, filters in Custom Data
@@ -72,7 +74,8 @@ bool autoAssignContainers = true;   // auto-tag a cargo container when a type is
 string[] storageBlacklist = { };
 // if non-empty, ONLY blocks matching one of these can be auto-assigned as type containers
 string[] storageWhitelist = { };
-bool balanceTypeContainers = true;  // split items evenly across same-type containers (9 tools / 3 boxes = 3 each)
+bool balanceTypeContainers = true;  // split items evenly across same-type containers (9 tools / 3 boxes = 3 each),
+                                    // only between boxes with the same [P#] tag
 bool showFillLevel = true;          // show (xx%) in type container names
 
 bool fillBottles = true;            // route bottles through a tank with gas so they get refilled
